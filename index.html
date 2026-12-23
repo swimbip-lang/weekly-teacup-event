@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>일주일 찻잔 이벤트</title>
+<meta name="description" content="하루 한 장 카드를 뽑아 찻잔 도장을 모으는 7일 출석 이벤트 체험판">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--page:#d5e0d3;--sheet:#f7faf4;--ink:#1d2b22;--sub:#52635a;--line:#c6d2c5;--deep:#234a38;--hot:#b1421b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #e39a5d;outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;padding:36px 16px 56px;display:grid;grid-template-columns:390px minmax(0,1fr);gap:44px;align-items:start}
+.app{background:var(--sheet);border-radius:28px;padding:26px 22px 24px;box-shadow:0 14px 40px #1d2b2226}
+.top{display:flex;justify-content:space-between;font-size:14px;color:var(--sub)}
+h1{font-size:28px;line-height:1.25;letter-spacing:-.03em;margin:12px 0 4px}
+.say{margin:0 0 20px;color:var(--sub);min-height:3.1em}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;perspective:900px}
+.card{position:relative;aspect-ratio:5/7;padding:0;border:0;background:none;transform-style:preserve-3d;transition:transform .55s,opacity .3s}
+.card:hover:enabled{transform:translateY(-6px)}
+.card:disabled{cursor:default}
+.card.open{transform:rotateY(180deg)}
+.card.dim{opacity:.35}
+.face{position:absolute;inset:0;border-radius:12px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.back{background:repeating-radial-gradient(circle at 50% 100%,#2d5c46 0 7px,var(--deep) 7px 14px);border:4px solid #edf3ea;box-shadow:0 0 0 1px var(--line)}
+.front{color:var(--ink);background:#fff;box-shadow:inset 0 0 0 1px var(--line);transform:rotateY(180deg);font-weight:700;font-size:15px}
+.cup{width:44px;height:44px;border-radius:50%;background:var(--tea);border:5px solid #fff;box-shadow:0 0 0 1.5px #9cad9f,inset 0 3px 5px #0003}
+.stamps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:24px 0 4px;padding:0;list-style:none;text-align:center;font-size:13px;color:var(--sub)}
+.stamps .cup,.hole{width:min(38px,100%);height:auto;aspect-ratio:1;margin:0 auto 4px;display:block}
+.hole{border-radius:50%;border:2px dashed #a9b8ab;padding:0;background:none;color:var(--sub);line-height:1}
+.now .hole{border-color:var(--hot);border-style:solid}
+.now{color:var(--hot);font-weight:700}
+.miss .hole{background:#e2e8df;border-style:solid;border-color:#c6d2c5}
+.pop{animation:pop .4s}
+@keyframes pop{from{transform:scale(1.7);opacity:0}}
+.save{width:100%;min-height:44px;margin-top:12px;border:1.5px solid var(--deep);border-radius:12px;background:none;color:var(--deep);font-weight:600}
+.rw{margin:18px 0 0;padding:0;list-style:none}
+.rw li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.rw b{font-weight:600}.rw .got{color:var(--hot);font-weight:700}
+.side h2{font-size:20px;margin:8px 0 6px;letter-spacing:-.02em}
+.side p{margin:0 0 14px;color:var(--sub)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:32px}
+.ctl button{min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--deep);background:none;color:var(--deep)}
+.ctl .fill{background:var(--deep);color:#fff}
+.ctl button:disabled{opacity:.4;cursor:default}
+dl{margin:0}dt{font-weight:700;margin-top:14px}dd{margin:2px 0 0;color:#40524a}
+dialog{border:0;border-radius:22px;padding:28px 24px 22px;width:min(320px,90vw);text-align:center;color:var(--ink);background:var(--sheet)}
+dialog::backdrop{background:#14201999}
+dialog h3{font-size:22px;margin:14px 0 4px}dialog p{margin:0 0 20px;color:var(--sub)}
+dialog .cup{width:84px;height:84px;margin:0 auto;border-width:9px}
+dialog button{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--hot);color:#fff;font-weight:700}
+@media(max-width:800px){.wrap{grid-template-columns:minmax(0,1fr);gap:28px;padding-top:16px}.app{width:100%;max-width:390px;margin:0 auto}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<main class="app">
+<div class="top"><span>일주일 찻잔</span><span id="day"></span></div>
+<h1 id="title"></h1>
+<p class="say" id="say" role="status"></p>
+<div class="cards" id="cards"></div>
+<ol class="stamps" id="stamps"></ol>
+<button class="save" id="save" type="button">놓친 날 되살리기 (1번 가능)</button>
+<ul class="rw" id="rw"></ul>
+</main>
+<aside class="side">
+<h2>체험용 버튼</h2>
+<p>실제로는 하루에 한 번만 참여해요. 여기서는 날짜를 넘기며 7일을 미리 볼 수 있어요.</p>
+<div class="ctl">
+<button class="fill" id="next" type="button">다음 날로</button>
+<button id="skip" type="button">오늘 건너뛰기</button>
+<button id="reset" type="button">처음부터</button>
+</div>
+<h2>왜 이렇게 기획했나</h2>
+<dl>
+<dt>출석 버튼 대신 카드 뽑기</dt><dd>누르기만 하는 출석은 금방 지루해져요. 직접 고르고 뒤집는 재미를 넣었어요.</dd>
+<dt>매일 다른 찻잔 도장</dt><dd>같은 도장이 쌓이는 대신, 뽑은 차가 그대로 도장이 돼요. 중복 없이 나와서 모으는 맛이 있어요.</dd>
+<dt>첫날 바로 주는 보상</dt><dd>7일 뒤 보상만 있으면 시작하기 어려워요. 첫 참여에서 바로 받게 했어요.</dd>
+<dt>놓친 날 되살리기 한 번</dt><dd>하루 빠졌다고 포기하지 않게 했어요. 한 번만 가능해서 매일 올 이유는 남겨뒀어요.</dd>
+</dl>
+</aside>
+</div>
+<dialog id="dlg"><div class="cup" id="dcup"></div><h3 id="dh"></h3><p id="dp"></p><button type="button" id="dok">받기</button></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const TEAS=[['우전 녹차','#b9c766','첫 잎의 맑은 맛'],['호박차','#e2a33b','달큰하고 포근한 맛'],['오미자차','#cf4a56','새콤하게 깨우는 맛'],['메밀차','#c79a54','구수하고 편안한 맛'],['쑥차','#7f9a4d','향긋한 풀 내음'],['홍차','#a4431f','진하고 또렷한 맛'],['국화차','#ecd05a','은은한 꽃향기'],['보이차','#5a2c1c','깊고 묵직한 맛'],['히비스커스','#a81f4a','상큼한 붉은 맛']];
+const RW=[[1,'적립금 100원'],[3,'적립금 300원'],[7,'시음 세트 쿠폰']];
+let s;
+function start(){
+  const d=[...TEAS];for(let i=d.length-1;i;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
+  s={day:0,deck:d,log:Array(7).fill(null),got:[],saved:false,pick:null,end:false,fresh:-1};deal();draw();
+}
+const count=()=>s.log.filter(x=>x&&x!=='miss').length;
+function deal(){
+  s.pick=null;const hand=s.deck.slice(0,3);
+  $('cards').replaceChildren(...hand.map((t,i)=>{
+    const b=document.createElement('button');b.type='button';b.className='card';b.setAttribute('aria-label',(i+1)+'번째 카드 뽑기');
+    b.innerHTML=`<span class="face back"></span><span class="face front" style="--tea:${t[1]}"><span class="cup"></span><span class="nm"></span></span>`;
+    b.onclick=()=>{
+      if(s.pick||s.end)return;
+      s.pick=t;s.log[s.day]=t;s.fresh=s.day;s.deck=s.deck.filter(x=>x!==t);
+      b.querySelector('.nm').textContent=t[0];b.setAttribute('aria-label',t[0]);b.classList.add('open');
+      [...$('cards').children].forEach(c=>{c.disabled=true;if(c!==b)c.classList.add('dim')});
+      if(s.day===6)s.end=true;draw();reward(t);
+    };return b}));
+}
+function reward(t){
+  const r=RW.find(([n])=>n===count()&&!s.got.includes(n));if(!r)return;
+  s.got.push(r[0]);const run=s;
+  setTimeout(()=>{if(run!==s)return;$('dcup').style.setProperty('--tea',t[1]);$('dh').textContent=r[1];
+    $('dp').textContent=r[0]===7?'찻잔 7개를 모두 채웠어요!':`찻잔 ${r[0]}개를 모았어요.`;$('dlg').showModal();draw()},matchMedia('(prefers-reduced-motion:reduce)').matches?0:900);
+}
+function draw(){
+  const c=count(),miss=s.log.filter(x=>x==='miss').length,best=c+(s.end?0:7-s.day-(s.pick?1:0))+(!s.saved&&miss?1:0);
+  const nx=RW.find(([n])=>n>c);
+  $('day').textContent=s.end?'이벤트 종료':`${s.day+1}일째 / 7일`;
+  $('title').textContent=s.end?`찻잔 ${c}개를 모았어요`:s.pick?`오늘은 ${s.pick[0]}`:'오늘의 차를 골라보세요';
+  const more=!nx?'모든 보상을 받았어요.':best<nx[0]?'다음 보상까지는 날짜가 모자라지만, 찻잔은 계속 모을 수 있어요.':`${nx[0]-c}개만 더 모으면 ${nx[1]}!`;
+  $('say').textContent=s.end?(c===7?'일주일을 꽉 채웠네요. 가장 마음에 든 차는 무엇이었나요?':!s.saved&&miss?'아직 놓친 날을 한 번 되살릴 수 있어요.':'일주일 동안 함께해 주셔서 고마워요.')
+    :s.pick?`${s.pick[2]}. ${more}`:`카드 한 장을 누르면 찻잔이 채워져요. ${more}`;
+  $('stamps').replaceChildren(...s.log.map((x,i)=>{
+    const li=document.createElement('li'),m=document.createElement('span'),tea=x&&x!=='miss';
+    m.className=tea?'cup'+(s.fresh===i?' pop':''):'hole';if(tea)m.style.setProperty('--tea',x[1]);
+    if(x==='miss')li.className='miss';else if(!x&&i===s.day)li.className='now';
+    li.append(m,document.createTextNode(x==='miss'?'놓침':(i+1)+'일'));
+    li.setAttribute('aria-label',`${i+1}일 ${tea?x[0]:x==='miss'?'놓침':'빈 찻잔'}`);return li}));
+  s.fresh=-1;
+  $('save').hidden=s.saved||!miss;
+  $('rw').replaceChildren(...RW.map(([n,t])=>{const li=document.createElement('li'),b=document.createElement('b'),g=document.createElement('span');
+    b.textContent=`찻잔 ${n}개`;const ok=s.got.includes(n);g.textContent=ok?t+' 받음':t;if(ok)g.className='got';li.append(b,g);return li}));
+  $('next').disabled=s.end||!s.pick;$('skip').disabled=s.end||!!s.pick;
+}
+function go(){if(s.day===6)s.end=true;else{s.day++;deal()}
+  if(s.end)[...$('cards').children].forEach(c=>c.disabled=true);draw()}
+$('next').onclick=go;
+$('skip').onclick=()=>{s.log[s.day]='miss';go()};
+$('save').onclick=()=>{const i=s.log.indexOf('miss'),used=s.deck.slice(0,3);
+  const t=s.pick?s.deck[0]:s.deck[3]||used[0];
+  s.log[i]=t;s.deck=s.deck.filter(x=>x!==t);s.saved=true;s.fresh=i;draw();reward(t)};
+$('reset').onclick=start;$('dok').onclick=()=>$('dlg').close();
+start();
+</script>
+</body>
+</html>
